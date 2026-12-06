@@ -1,4 +1,4 @@
-# Notes: SIDBlaster serial protocol, Network SID Device, and SIDPLAY/Windows' HardSID use
+# Notes: SIDBlaster serial protocol, Network SID Device, and how SIDPLAY/Windows and CCS64 use HardSID
 
 ## SIDBlaster-USB Tic-Tac Edition
 
@@ -40,6 +40,32 @@ The libsidplay1-based player by Michael Schwendt and Adam Lorentzon.
 - Playback start: `MuteHardSID_Line(1)`, writes 0 to `$00`–`$18`, then `MuteHardSID_Line(0)`.
 - Pause: `ReadFromHardSID(dev, 0x18)` to save the volume, then writes `$18 = 0`. Resume writes the saved value back (masked to `$0F` when the filter is disabled). On a real SID `$18` is write-only, so the DLL must answer from the values written.
 - Register writes come straight from SIDPLAY's 6510 emulation, in real time, with no cycle stamps. Sample (digi) playback is a separate loop writing 4-bit values to `$18`.
+
+## CCS64 V2.0 BETA, HardSID edition (`CCS.EXE`, July 6 2001)
+
+- The SID constructor loads `HardSID.dll` and resolves six functions:
+  `InitHardSID_Mapper`, `GetHardSIDCount`, `MuteHardSID_Line`,
+  `WriteToHardSID`, `ReadFromHardSID` and `SetDebug`. None is checked, and
+  only two are ever called: `MuteHardSID_Line` and `WriteToHardSID`.
+  `SetDebug` can be missing.
+- Right after loading: `MuteHardSID_Line(0)`. That is the DLL's first call,
+  so it's where the device gets opened. `MuteHardSID_Line(1)` before
+  `FreeLibrary` at exit, and from the main loop on some event (probably
+  the menu); after that one, the next sound update unmutes.
+- `$00`–`$17` go to `WriteToHardSID` from the register write handlers, as
+  the emulated CPU writes them. `$19`–`$1D` are written too, if the
+  program writes them; the DLL drops those.
+- `$D418` writes only update the emulator's own volume and add the value
+  to a sum and a count. The sound update, once per pass of the main loop,
+  renders the emulated output for DirectSound and writes
+  `$18 = sum / count` to the chip. So the chip gets the average volume and
+  samples play from the PC's sound card.
+- Reads (`$D419`–`$D41C`) always come from the emulation; `ReadFromHardSID`
+  is never called.
+- `-hardsid id` sets the device number passed to `WriteToHardSID`.
+- The emulation runs a PAL clock (985248 Hz, 19656 cycles a frame).
+
+The DOS build of the same edition (`ccs64.exe`, PMODE/W) loads no DLL.
 
 ## Why the official SIDBlaster DLLs don't load on Windows 9x
 

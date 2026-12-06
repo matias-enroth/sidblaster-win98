@@ -16,8 +16,12 @@ computer instead ([SID-Device](https://github.com/WilfredC64/sid-device),
 JSIDPlay2): the server buffers the writes and replays them in C64 time,
 so Windows 98's stalls aren't heard. See [below](#network-sid-device).
 
+The HardSID edition of the CCS64 emulator works with it too: see
+[CCS64](#ccs64).
+
 Verified on Windows 98 SE, AMD K6-2, with a SIDBlaster-USB Tic-Tac Edition
-and with JSIDPlay2's network SID device on a Mac.
+and with JSIDPlay2's network SID device on a Mac. CCS64 verified on the
+same PC with the SIDBlaster.
 
 ## Quick start
 
@@ -42,6 +46,10 @@ used for testing came from
 5. In SIDPLAY: Settings → Device → HardSID, device 0.
 
 The port is found by itself; if not, set `Port=COMx` in `SIDBLAST.INI`.
+
+![SIDPLAY/Windows playing through the HardSID device, with the
+SIDBlaster as USB Serial Port (COM2) in Device
+Manager](docs/sidplay.png)
 
 ## What you get
 
@@ -126,6 +134,29 @@ starts exactly one lead behind; the register state is sent again after
 the flush. A gap of more than twice the lead (a pause) restarts the lead
 too, rather than holding it up.
 
+## CCS64
+
+The HardSID edition of CCS64 V2.0 BETA (July 2001, `CCS32SID.ZIP`) uses
+the same DLL; nothing needs changing. The DOS build of the same edition
+(`CCS64SID.ZIP`, `ccs64.exe`) doesn't load a DLL and can't use it.
+
+1. Unpack `CCS32SID.ZIP` into a folder of its own.
+2. Copy `HardSID.dll` and `SIDBLAST.INI` there.
+3. Plug in the SIDBlaster (or start the NetSID server) first, then start
+   `CCS.EXE`. `-hardsid id` picks the device; the DLL ignores it.
+
+CCS sends `$00`–`$17` to the chip as its emulation writes them. Writes to
+`$D418` are averaged and only the average reaches the chip, once per
+sound update; the samples themselves play through CCS's own sound output
+(DirectSound), so digis do play, from the PC's sound card.
+
+CCS never calls `GetHardSIDCount`, which is where the DLL retries a failed
+open, so a device that isn't there when CCS starts stays silent until CCS
+is restarted. Warp and fast loading send writes faster than real time.
+
+![The CCS64 folder with HardSID.dll and SIDBLAST.INI next to CCS.EXE, on
+Windows 98 SE on the K6-2](docs/ccs64.png)
+
 ## Configuration
 
 `SIDBLAST.INI`, next to the DLL:
@@ -198,12 +229,15 @@ don't load on Windows 9x.
 
 ## Limits
 
-- **Digi (sample) tunes.** Most are RSID files in HVSC (Arkanoid, for
-  one), which SIDPLAY/Windows 2002 can't load at all: "Could not determine
-  file format". PSID tunes with samples load, but on the SIDBlaster their
-  `$D418` writes are paced by Windows and 1 ms USB frames, which doesn't
-  work in practice. NetSID keeps each write's timing as SIDPLAY made it;
-  how well that works for samples hasn't been tried.
+- **Digis (samples) can't play on the SIDBlaster.** A 4-bit `$D418` digi
+  needs a write every 100–250 µs, on time. The SIDBlaster applies each
+  write as it arrives, and from Windows 98 writes arrive in batches, one
+  `WriteFile` every 2.5 ms at best. Most digi tunes in HVSC are RSID files
+  anyway (Arkanoid, for one), which SIDPLAY/Windows 2002 can't load at all:
+  "Could not determine file format". CCS64 plays its digis through the PC's
+  sound card instead (see [CCS64](#ccs64)). NetSID keeps each write's
+  timing as SIDPLAY made it; how well that works for samples hasn't been
+  tried.
 - **Clock is global.** The DLL can't see a tune's PAL/NTSC flag; set
   `Clock=` for what you mostly play.
 - **NetSID: the SID model is global too.** The tune's 6581/8580 flag

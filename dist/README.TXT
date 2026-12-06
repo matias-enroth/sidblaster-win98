@@ -70,11 +70,22 @@ It can also play through a Network SID Device server on another computer
    100 ms = 100000 us) means a write went out too late to be heard on
    time. dropped = writes lost while the link was down.
 
+7. CCS64
+   The HardSID edition of CCS64 V2.0 BETA (CCS32SID.ZIP, CCS.EXE) uses the
+   same DLL. The DOS build (CCS64SID.ZIP, ccs64.exe) can't use it.
+   - Copy HardSID.dll and SIDBLAST.INI into the CCS64 folder.
+   - Plug in the SIDBlaster (or start the NetSID server) before starting
+     CCS.EXE: CCS doesn't ask again, so a device that's missing at start
+     stays silent until CCS is restarted.
+   - Samples (digis) play through CCS's own sound output, from the PC's
+     sound card; the chip only gets their average volume.
+
 Limits
- - Digi/sample tunes: most are RSID files, which SIDPLAY/Windows can't
-   load ("Could not determine file format"). For PSID tunes with samples,
-   the SIDBlaster protocol carries no timing, so sample writes to $D418
-   are paced by Windows and USB 1.1 frames. Expect mush.
+ - Digi/sample tunes can't play on the SIDBlaster: a digi needs a $D418
+   write every 100-250 us, on time, and the SIDBlaster applies each write
+   as it arrives, which from Windows 98 is in batches every 2.5 ms at
+   best. Most digi tunes are RSID files anyway, which SIDPLAY/Windows
+   can't load ("Could not determine file format").
  - No mute relay on the SIDBlaster; line mute uses the volume nibble.
  - NetSID: Model= applies to every tune (the DLL can't see a tune's
    6581/8580 flag). An 8580 tune on a 6581 sounds harsh and distorted.
